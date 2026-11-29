@@ -59,34 +59,6 @@ pub struct DeviceState {
     pub zone_slave_group_status: Vec<DeviceGroupStatus>,
 }
 
-impl DeviceState {
-    pub fn device_name(&self) -> Option<String> {
-        self.group_status
-            .as_ref()
-            .and_then(|s| s.name.clone())
-            .or_else(|| {
-                self.device
-                    .attributes
-                    .first()
-                    .and_then(|a| a.fields.get("name").cloned())
-            })
-    }
-
-    pub fn device_model(&self) -> Option<String> {
-        self.group_status
-            .as_ref()
-            .map(|s| s.model.clone())
-            .or_else(|| {
-                self.device
-                    .attributes
-                    .iter()
-                    .flat_map(|a| a.fields.iter())
-                    .find(|(k, _)| *k == "model")
-                    .map(|(_, v)| v.to_owned())
-            })
-    }
-}
-
 impl From<Device> for DeviceState {
     fn from(device: Device) -> Self {
         Self {
@@ -177,9 +149,7 @@ impl AppState {
     }
 
     pub fn find_zone_slave_group_status(&self, device_id: &DeviceId) -> Option<&DeviceGroupStatus> {
-        self.device_state
-            .iter()
-            .flat_map(|(_, s)| s.zone_slave_group_status.as_slice())
+        self.device_state.values().flat_map(|s| s.zone_slave_group_status.as_slice())
             .find(|s| matches!(s.mac_address.as_deref().map(DeviceId::from_mac), Some(Ok(id)) if id == *device_id))
     }
 
@@ -188,6 +158,54 @@ impl AppState {
             .get(device_id)
             .and_then(|s| s.status.as_ref())
             .is_some_and(|s| s.state.is_playing())
+    }
+
+    pub fn device_name(&self, device_id: &DeviceId) -> Option<String> {
+        if let Some(device) = self.find_device(device_id)
+            && let Some(group_status) = device.group_status.as_ref()
+        {
+            if let Some(name) = group_status.name.as_ref() {
+                return Some(name.to_owned());
+            }
+            if let Some(name) = device
+                .device
+                .attributes
+                .first()
+                .and_then(|a| a.fields.get("name"))
+            {
+                return Some(name.to_owned());
+            }
+        }
+        if let Some(group_status) = self.find_zone_slave_group_status(device_id)
+            && let Some(name) = group_status.name.as_ref()
+        {
+            return Some(name.to_owned());
+        }
+
+        None
+    }
+
+    pub fn device_model(&self, device_id: &DeviceId) -> Option<String> {
+        if let Some(device) = self.find_device(device_id) {
+            if let Some(group_status) = device.group_status.as_ref() {
+                return Some(group_status.model.clone());
+            }
+            if let Some(model) = device
+                .device
+                .attributes
+                .iter()
+                .flat_map(|a| a.fields.iter())
+                .find(|(k, _)| *k == "model")
+                .map(|(_, v)| v.to_owned())
+            {
+                return Some(model);
+            }
+        }
+        if let Some(group_status) = self.find_zone_slave_group_status(device_id) {
+            return Some(group_status.model.clone());
+        }
+
+        None
     }
 
     #[cfg(feature = "ui-enable-image")]

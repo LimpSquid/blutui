@@ -369,7 +369,7 @@ impl DeviceSetting {
                 .audio_settings
                 .as_ref()
                 .is_some_and(|s| s.virtualizer.is_some()),
-            _ => true,
+            _ => false,
         }
     }
 
@@ -453,7 +453,7 @@ impl NewOrEditProfileDialog {
         let mut dialog = Self::new();
         dialog.is_editing = true;
         dialog.profile_name_input = TextFieldState::with_value(profile_name);
-        dialog.step = WizardStep::SelectDevices;
+        dialog.step = WizardStep::EditDeviceSettings;
 
         let apply_source = |dialog: &mut Self, source: Option<SourceSelection>| {
             dialog.source_selection_input = source.map(|source| match source {
@@ -636,12 +636,7 @@ impl NewOrEditProfileDialog {
 
     fn device_settings(&self, device_id: &DeviceId, state: &AppState) -> Vec<DeviceSetting> {
         let profile_settings = match self.selected_profile_type {
-            ProfileType::MultiplayerGroup
-                if self
-                    .selected_devices_for_group
-                    .first()
-                    .is_some_and(|d| d.device_id == *device_id) =>
-            {
+            ProfileType::MultiplayerGroup if self.device_role(device_id) == DeviceRole::Master => {
                 vec![
                     DeviceSettingKind::VolumeLevel.optional(),
                     DeviceSettingKind::LedBrightness.optional(),
@@ -660,12 +655,7 @@ impl NewOrEditProfileDialog {
                 DeviceSettingKind::VolumeTrim.optional(),
                 DeviceSettingKind::LedBrightness.optional(),
             ],
-            ProfileType::HomeTheaterGroup
-                if self
-                    .selected_devices_for_group
-                    .first()
-                    .is_some_and(|d| d.device_id == *device_id) =>
-            {
+            ProfileType::HomeTheaterGroup if self.device_role(device_id) == DeviceRole::Front => {
                 vec![
                     DeviceSettingKind::VolumeLevel.optional(),
                     DeviceSettingKind::LedBrightness.optional(),
@@ -700,12 +690,19 @@ impl NewOrEditProfileDialog {
             ],
         };
 
+        let device = state.find_device(device_id);
+        let device_settings = self
+            .selected_devices_for_group
+            .iter()
+            .find(|d| d.device_id == *device_id);
+
         profile_settings
             .into_iter()
-            .filter(|s| {
-                state
-                    .find_device(device_id)
-                    .is_none_or(|state| s.is_available(state))
+            .filter(|kind| {
+                device.map_or_else(
+                    || device_settings.is_some_and(|s| s.is_set(kind)),
+                    |state| kind.is_available(state),
+                )
             })
             .collect()
     }
@@ -888,7 +885,7 @@ impl NewOrEditProfileDialog {
                     .partition(|d| self.device_role(&d.device_id) == DeviceRole::Master);
 
                 anyhow::ensure!(masters.len() == 1, "master not found");
-                anyhow::ensure!(slaves.len() > 0, "slaves not found");
+                anyhow::ensure!(!slaves.is_empty(), "slaves not found");
 
                 Profile::Group(GroupProfile {
                     source,
@@ -1117,13 +1114,15 @@ impl NewOrEditProfileDialog {
                         selected = Some(index);
                     }
 
-                    let DeviceState {
-                        device,
-                        group_status,
-                        ..
-                    } = &state;
-                    let device_name = state.device_name().unwrap_or_else(|| device.id.to_string());
-                    let device_model = state.device_model().unwrap_or("N/A".to_string());
+                    let DeviceState { group_status, .. } = &state;
+                    let device_name = ctx
+                        .state
+                        .device_name(device_id)
+                        .unwrap_or_else(|| device_id.to_string());
+                    let device_model = ctx
+                        .state
+                        .device_model(device_id)
+                        .unwrap_or("N/A".to_string());
 
                     let mut line = vec![match self.device_role(device_id) {
                         DeviceRole::Master => "MASTER ".fg(ctx.stylesheet.highlight_color).bold(),
@@ -1271,12 +1270,14 @@ impl NewOrEditProfileDialog {
             })
             .unwrap_or_default();
         let device = self.selected_devices_for_group.get(device_index);
+
         let device_name = device
-            .and_then(|d| ctx.state.find_device(&d.device_id))
-            .map_or_else(
-                || device.map(|d| d.device_id.to_string()).unwrap_or_default(),
-                |s| s.device_name().unwrap_or_else(|| s.device.id.to_string()),
-            );
+            .map(|d| {
+                ctx.state
+                    .device_name(&d.device_id)
+                    .unwrap_or_else(|| d.device_id.to_string())
+            })
+            .unwrap_or_default();
         let header = Line::from(vec![
             format!("device {} of {device_count}: ", device_index + 1)
                 .fg(ctx.stylesheet.text_color_sub),
@@ -1798,11 +1799,7 @@ impl DialogComponent for NewOrEditProfileDialog {
                                 device
                                     .node_name
                                     .clone()
-                                    .or_else(|| {
-                                        state
-                                            .find_device(&device.device_id)
-                                            .and_then(|s| s.device_name())
-                                    })
+                                    .or_else(|| state.device_name(&device.device_id))
                                     .unwrap_or_default(),
                             ));
                         }

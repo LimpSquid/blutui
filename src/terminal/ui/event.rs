@@ -124,7 +124,7 @@ pub fn user_event(event: UserEvent, state: &AppState, ui: &mut Ui) {
             }
             (Tabs, KeyCode::Char('e' | 'E')) if ui.selected_tab == Profile => {
                 if let Some(profile_id) = ui.selected_profile.as_ref()
-                    && let Some(profile) = state.find_profile(&profile_id)
+                    && let Some(profile) = state.find_profile(profile_id)
                 {
                     match profile.profile.to_owned() {
                         Ok(p) => {
@@ -132,7 +132,7 @@ pub fn user_event(event: UserEvent, state: &AppState, ui: &mut Ui) {
                         }
                         // Fallback to manually editing the file for profiles
                         Err(_) => {
-                            if let Some(p) = state.find_profile(&profile_id)
+                            if let Some(p) = state.find_profile(profile_id)
                                 && let Err(error) = open_external_editor(&p.filepath)
                             {
                                 tracing::error!(?error, "failed to open external editor");

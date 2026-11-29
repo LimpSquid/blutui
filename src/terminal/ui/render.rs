@@ -312,8 +312,14 @@ fn render_discovered_devices_window(ctx: &mut RenderContext<'_, '_>, area: Rect)
                     ..
                 } = &state;
 
-                let device_name = state.device_name().unwrap_or_else(|| device_id.to_string());
-                let device_model = state.device_model().unwrap_or("N/A".to_string());
+                let device_name = ctx
+                    .state
+                    .device_name(device_id)
+                    .unwrap_or_else(|| device_id.to_string());
+                let device_model = ctx
+                    .state
+                    .device_model(device_id)
+                    .unwrap_or("N/A".to_string());
                 let device_last_update = device.last_update;
 
                 let mut spans = vec![
@@ -326,7 +332,7 @@ fn render_discovered_devices_window(ctx: &mut RenderContext<'_, '_>, area: Rect)
                     .and_then(|s| Some((uuid_to_color(s.group_id()?), s)))
                 {
                     if group_status.am_i_master() {
-                        spans.push(format!(" [M]").fg(group_color).bold());
+                        spans.push(" [M]".fg(group_color).bold());
                         spans.push(
                             format!(" ({})", group_status.num_of_slaves())
                                 .fg(ctx.ui.stylesheet.text_color_sub),
@@ -906,24 +912,20 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
             lines.push(Line::from(""));
         }
 
-        let (name, model, status) = match ctx.state.find_device(&row.device_id) {
-            Some(device) => (
-                device
-                    .device_name()
-                    .unwrap_or_else(|| row.device_id.to_string()),
-                device.device_model().unwrap_or_default(),
-                None,
-            ),
-            None => ctx
-                .state
-                .find_zone_slave_group_status(&row.device_id)
-                .and_then(|s| Some((s.name.as_ref()?.to_owned(), s.model.clone(), None)))
-                .unwrap_or_else(|| (row.device_id.to_string(), String::new(), Some("(N/A)"))),
+        let name = ctx.state.device_name(&row.device_id);
+        let model = ctx.state.device_model(&row.device_id);
+        let status = match name.as_ref() {
+            Some(_) => None,
+            None => Some("(N/A)"),
         };
 
         let mut header = Vec::new();
-        header.push(name.fg(ctx.ui.stylesheet.text_color).bold());
-        if !model.is_empty() {
+        header.push(
+            name.unwrap_or_else(|| row.device_id.to_string())
+                .fg(ctx.ui.stylesheet.text_color)
+                .bold(),
+        );
+        if let Some(model) = model {
             header.push(format!(" ({model})").fg(ctx.ui.stylesheet.text_color_sub));
         }
         if let Some(status) = status {

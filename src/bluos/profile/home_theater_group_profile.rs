@@ -48,7 +48,7 @@ impl HomeTheaterGroupProfileSlave {
 
         if let Some(led_brightness) = self.led_brightness {
             anyhow::ensure!(
-                (DISTANCE_MIN..=DISTANCE_MAX).contains(&&self.distance),
+                (DISTANCE_MIN..=DISTANCE_MAX).contains(&self.distance),
                 "invalid distance (allowed: {DISTANCE_MIN} - {DISTANCE_MAX})"
             );
 
@@ -146,7 +146,7 @@ impl HomeTheaterGroupProfile {
 impl Profile for HomeTheaterGroupProfile {
     fn validate(&self) -> anyhow::Result<()> {
         anyhow::ensure!(
-            (DISTANCE_MIN..=DISTANCE_MAX).contains(&&self.distance),
+            (DISTANCE_MIN..=DISTANCE_MAX).contains(&self.distance),
             "invalid distance (allowed: {DISTANCE_MIN} - {DISTANCE_MAX})"
         );
 
