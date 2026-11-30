@@ -377,6 +377,8 @@ pub struct DeviceAudioSettings {
     /// NB: Only available on specific devices
     pub audio_preset: Option<AudioPreset>,
     /// NB: Only available on specific devices
+    pub audio_replay_gain: Option<AudioReplayGain>,
+    /// NB: Only available on specific devices
     pub equalizer_treble_db: Option<SettingWithRange<f64>>,
     /// NB: Only available on specific devices
     pub equalizer_bass_db: Option<SettingWithRange<f64>>,
@@ -445,6 +447,33 @@ pub enum AudioPreset {
     Music,
     Movie,
     Night,
+    #[serde(other)]
+    #[strum(disabled)]
+    Unknown,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Hash,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Deserialize,
+    Serialize,
+    Display,
+    EnumString,
+    EnumIter,
+)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+pub enum AudioReplayGain {
+    None,
+    Track,
+    Album,
+    Smart,
     #[serde(other)]
     #[strum(disabled)]
     Unknown,

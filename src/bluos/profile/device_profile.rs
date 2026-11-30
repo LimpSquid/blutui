@@ -4,7 +4,7 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
-use super::super::protocol::{AudioPreset, LedBrightness};
+use super::super::protocol::{AudioPreset, AudioReplayGain, LedBrightness};
 use super::super::{VOLUME_LEVEL_MAX, VOLUME_LEVEL_MIN};
 use super::common::*;
 use crate::bluos::SettingState;
@@ -26,6 +26,10 @@ pub struct DeviceProfile {
     /// NB: this settings is not available on all devices
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_preset: Option<AudioPreset>,
+    /// Audio replay gain, if `None` use the current audio replay gain value.
+    /// NB: this settings is not available on all devices
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio_replay_gain: Option<AudioReplayGain>,
     /// The source selection of this device, if `None` use the current source selection
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<SourceSelection>,
@@ -79,6 +83,13 @@ impl Profile for DeviceProfile {
                 AudioPreset::iter().map(|v| v.to_string()).join(", ")
             );
         }
+        if let Some(replay_gain) = self.audio_replay_gain {
+            anyhow::ensure!(
+                replay_gain != AudioReplayGain::Unknown,
+                "audio replay gain invalid, must be one of: {}",
+                AudioReplayGain::iter().map(|v| v.to_string()).join(", ")
+            );
+        }
         if let Some(source) = self.source.as_ref() {
             source.validate()?;
         }
@@ -125,6 +136,9 @@ impl Profile for DeviceProfile {
         }
         if let Some(audio_preset) = self.audio_preset {
             client.set_audio_preset(audio_preset).await?;
+        }
+        if let Some(replay_gain) = self.audio_replay_gain {
+            client.set_audio_replay_gain(replay_gain).await?;
         }
 
         Ok(())

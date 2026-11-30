@@ -243,6 +243,9 @@ impl HttpClient {
         let audio_settings = DeviceAudioSettings {
             audio_preset: settings
                 .find_and_then("preset", |s| s.value.as_ref().and_then(|v| v.parse().ok())),
+            audio_replay_gain: settings.find_and_then("replayGainMode", |s| {
+                s.value.as_ref().and_then(|v| v.parse().ok())
+            }),
             equalizer_treble_db: settings.find_and_then("eq-treble", |s| s.try_into().ok()),
             equalizer_bass_db: settings.find_and_then("eq-bass", |s| s.try_into().ok()),
             equalizer_center_trim_db: settings
@@ -304,6 +307,22 @@ impl HttpClient {
         self.client
             .post(self.api_path("alsa_setting")?)
             .form(&[("preset", preset.to_string())])
+            .timeout(Duration::from_secs(REQUEST_TIMEOUT))
+            .send()
+            .await?
+            .error_for_status()?;
+
+        Ok(())
+    }
+
+    pub async fn set_audio_replay_gain(&self, replay_gain: AudioReplayGain) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            replay_gain != AudioReplayGain::Unknown,
+            "unknown audio replay gain not supported"
+        );
+        self.client
+            .post(self.api_path("audiomodes")?)
+            .form(&[("replayGainMode", replay_gain.to_string())])
             .timeout(Duration::from_secs(REQUEST_TIMEOUT))
             .send()
             .await?

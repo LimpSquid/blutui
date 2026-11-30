@@ -6,9 +6,10 @@ mod protocol;
 pub use control::DeviceController;
 pub use profile::ProfileController;
 pub use protocol::{
-    AudioPreset, DeviceAudioSettings, DeviceDiagnostics, DeviceGroupStatus, DeviceInputSelection,
-    DeviceInputSelectionItem, DevicePlaybackState, DevicePlayerSettings, DevicePreset,
-    DevicePresets, DeviceStatus, DeviceVolume, LedBrightness, SettingState, ZoneChannel,
+    AudioPreset, AudioReplayGain, DeviceAudioSettings, DeviceDiagnostics, DeviceGroupStatus,
+    DeviceInputSelection, DeviceInputSelectionItem, DevicePlaybackState, DevicePlayerSettings,
+    DevicePreset, DevicePresets, DeviceStatus, DeviceVolume, LedBrightness, SettingState,
+    ZoneChannel,
 };
 
 pub const VOLUME_LEVEL_MAX: u8 = 100;

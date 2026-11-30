@@ -9,8 +9,8 @@ use crate::bluos::profile::{
     SourceSelection,
 };
 use crate::bluos::{
-    AudioPreset, DISTANCE_MAX, DISTANCE_MIN, DISTANCE_STEP_RESOLUTION, DeviceAudioSettings,
-    LedBrightness, SettingState,
+    AudioPreset, AudioReplayGain, DISTANCE_MAX, DISTANCE_MIN, DISTANCE_STEP_RESOLUTION,
+    DeviceAudioSettings, LedBrightness, SettingState,
 };
 use crate::profile::validate_profile_name;
 use crate::terminal::app::DeviceState;
@@ -135,6 +135,7 @@ struct DeviceSettings {
     led_brightness: Option<LedBrightness>,
     node_name: Option<String>,
     audio_preset: Option<AudioPreset>,
+    audio_replay_gain: Option<AudioReplayGain>,
     treble_eq: Option<f64>,
     bass_eq: Option<f64>,
     center_trim: Option<f64>,
@@ -153,6 +154,7 @@ impl DeviceSettings {
             led_brightness: None,
             node_name: None,
             audio_preset: None,
+            audio_replay_gain: None,
             treble_eq: None,
             bass_eq: None,
             center_trim: None,
@@ -169,6 +171,7 @@ impl DeviceSettings {
             DeviceSettingKind::VolumeLevel => self.volume_level.is_some(),
             DeviceSettingKind::LedBrightness => self.led_brightness.is_some(),
             DeviceSettingKind::AudioPreset => self.audio_preset.is_some(),
+            DeviceSettingKind::AudioReplayGain => self.audio_replay_gain.is_some(),
             DeviceSettingKind::VolumeTrim => self.volume_trim.is_some(),
             DeviceSettingKind::TrebleEq => self.treble_eq.is_some(),
             DeviceSettingKind::BassEq => self.bass_eq.is_some(),
@@ -240,6 +243,10 @@ impl DeviceSettings {
             DeviceSettingKind::AudioPreset => {
                 self.audio_preset = cycle_or_none(&self.audio_preset, AudioPreset::iter())
             }
+            DeviceSettingKind::AudioReplayGain => {
+                self.audio_replay_gain =
+                    cycle_or_none(&self.audio_replay_gain, AudioReplayGain::iter())
+            }
             DeviceSettingKind::VolumeTrim => {
                 self.volume_trim = self.volume_trim.map(|_| None).unwrap_or_default()
             }
@@ -289,6 +296,10 @@ impl DeviceSettings {
                 _ => unset_text,
             },
             DeviceSettingKind::AudioPreset => match self.audio_preset {
+                Some(v) => v.to_string().fg(stylesheet.text_color),
+                None => unset_text,
+            },
+            DeviceSettingKind::AudioReplayGain => match self.audio_replay_gain {
                 Some(v) => v.to_string().fg(stylesheet.text_color),
                 None => unset_text,
             },
@@ -345,6 +356,10 @@ impl DeviceSetting {
                 .audio_settings
                 .as_ref()
                 .is_some_and(|s| s.audio_preset.is_some()),
+            DeviceSettingKind::AudioReplayGain => state
+                .audio_settings
+                .as_ref()
+                .is_some_and(|s| s.audio_replay_gain.is_some()),
             DeviceSettingKind::TrebleEq => state
                 .audio_settings
                 .as_ref()
@@ -369,7 +384,7 @@ impl DeviceSetting {
                 .audio_settings
                 .as_ref()
                 .is_some_and(|s| s.virtualizer.is_some()),
-            _ => false,
+            _ => true,
         }
     }
 
@@ -390,6 +405,7 @@ impl DeviceSetting {
             DeviceSettingKind::LedBrightness => "LED brightness",
             DeviceSettingKind::NodeName => "Device name",
             DeviceSettingKind::AudioPreset => "Audio preset",
+            DeviceSettingKind::AudioReplayGain => "Replay gain",
             DeviceSettingKind::TrebleEq => "Treble EQ",
             DeviceSettingKind::BassEq => "Bass EQ",
             DeviceSettingKind::CenterTrim => "Center trim",
@@ -408,6 +424,7 @@ enum DeviceSettingKind {
     LedBrightness,
     NodeName,
     AudioPreset,
+    AudioReplayGain,
     TrebleEq,
     BassEq,
     CenterTrim,
@@ -473,6 +490,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.led_brightness,
                     node_name: p.node_name,
                     audio_preset: p.audio_preset,
+                    audio_replay_gain: p.audio_replay_gain,
                     ..DeviceSettings::new(p.device_id)
                 });
                 apply_source(&mut dialog, p.source);
@@ -485,6 +503,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.master.led_brightness,
                     node_name: p.master.node_name,
                     audio_preset: p.master.audio_preset,
+                    audio_replay_gain: p.master.audio_replay_gain,
                     treble_eq: p.master.treble_eq,
                     bass_eq: p.master.bass_eq,
                     center_trim: p.master.center_trim,
@@ -501,6 +520,7 @@ impl NewOrEditProfileDialog {
                         led_brightness: slave.led_brightness,
                         node_name: slave.node_name,
                         audio_preset: slave.audio_preset,
+                        audio_replay_gain: None,
                         treble_eq: slave.treble_eq,
                         bass_eq: slave.bass_eq,
                         center_trim: slave.center_trim,
@@ -523,6 +543,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.led_brightness,
                     node_name: p.node_name,
                     audio_preset: p.audio_preset,
+                    audio_replay_gain: p.audio_replay_gain,
                     treble_eq: p.treble_eq,
                     bass_eq: p.bass_eq,
                     center_trim: p.center_trim,
@@ -540,6 +561,7 @@ impl NewOrEditProfileDialog {
                         led_brightness: slave.led_brightness,
                         volume_level: None,
                         audio_preset: None,
+                        audio_replay_gain: None,
                         treble_eq: None,
                         bass_eq: None,
                         center_trim: None,
@@ -561,6 +583,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.led_brightness,
                     node_name: p.node_name,
                     audio_preset: p.audio_preset,
+                    audio_replay_gain: p.audio_replay_gain,
                     treble_eq: p.treble_eq,
                     bass_eq: p.bass_eq,
                     center_trim: p.center_trim,
@@ -577,6 +600,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.side_left.led_brightness,
                     volume_level: None,
                     audio_preset: None,
+                    audio_replay_gain: None,
                     treble_eq: None,
                     bass_eq: None,
                     center_trim: None,
@@ -592,6 +616,7 @@ impl NewOrEditProfileDialog {
                     led_brightness: p.side_right.led_brightness,
                     volume_level: None,
                     audio_preset: None,
+                    audio_replay_gain: None,
                     treble_eq: None,
                     bass_eq: None,
                     center_trim: None,
@@ -642,6 +667,7 @@ impl NewOrEditProfileDialog {
                     DeviceSettingKind::LedBrightness.optional(),
                     DeviceSettingKind::NodeName.optional(),
                     DeviceSettingKind::AudioPreset.optional(),
+                    DeviceSettingKind::AudioReplayGain.optional(),
                     DeviceSettingKind::TrebleEq.optional(),
                     DeviceSettingKind::BassEq.optional(),
                     DeviceSettingKind::CenterTrim.optional(),
@@ -661,6 +687,7 @@ impl NewOrEditProfileDialog {
                     DeviceSettingKind::LedBrightness.optional(),
                     DeviceSettingKind::NodeName.optional(),
                     DeviceSettingKind::AudioPreset.optional(),
+                    DeviceSettingKind::AudioReplayGain.optional(),
                     DeviceSettingKind::TrebleEq.optional(),
                     DeviceSettingKind::BassEq.optional(),
                     DeviceSettingKind::CenterTrim.optional(),
@@ -675,6 +702,19 @@ impl NewOrEditProfileDialog {
                 DeviceSettingKind::VolumeTrim.optional(),
                 DeviceSettingKind::LedBrightness.optional(),
                 DeviceSettingKind::Distance.required(),
+            ],
+            ProfileType::NormalGroup if self.device_role(device_id) == DeviceRole::Master => vec![
+                DeviceSettingKind::VolumeLevel.optional(),
+                DeviceSettingKind::LedBrightness.optional(),
+                DeviceSettingKind::NodeName.optional(),
+                DeviceSettingKind::AudioPreset.optional(),
+                DeviceSettingKind::AudioReplayGain.optional(),
+                DeviceSettingKind::TrebleEq.optional(),
+                DeviceSettingKind::BassEq.optional(),
+                DeviceSettingKind::CenterTrim.optional(),
+                DeviceSettingKind::SurroundUpmixer.optional(),
+                DeviceSettingKind::VolumeLeveler.optional(),
+                DeviceSettingKind::Virtualizer.optional(),
             ],
             ProfileType::StandaloneDevice | ProfileType::NormalGroup => vec![
                 DeviceSettingKind::VolumeLevel.optional(),
@@ -701,7 +741,7 @@ impl NewOrEditProfileDialog {
             .filter(|kind| {
                 device.map_or_else(
                     || device_settings.is_some_and(|s| s.is_set(kind)),
-                    |state| kind.is_available(state),
+                    |device| kind.is_available(device),
                 )
             })
             .collect()
@@ -875,6 +915,7 @@ impl NewOrEditProfileDialog {
                         led_brightness: d.led_brightness,
                         node_name: d.node_name.clone(),
                         audio_preset: d.audio_preset,
+                        audio_replay_gain: d.audio_replay_gain,
                         treble_eq: d.treble_eq,
                         bass_eq: d.bass_eq,
                         center_trim: d.center_trim,
@@ -922,6 +963,7 @@ impl NewOrEditProfileDialog {
                     volume_level: master.volume_level,
                     node_name: master.node_name.clone(),
                     audio_preset: master.audio_preset,
+                    audio_replay_gain: master.audio_replay_gain,
                     treble_eq: master.treble_eq,
                     bass_eq: master.bass_eq,
                     center_trim: master.center_trim,
@@ -943,6 +985,7 @@ impl NewOrEditProfileDialog {
                     volume_level: device.volume_level,
                     node_name: device.node_name.clone(),
                     audio_preset: device.audio_preset,
+                    audio_replay_gain: device.audio_replay_gain,
                     treble_eq: device.treble_eq,
                     bass_eq: device.bass_eq,
                     center_trim: device.center_trim,
@@ -999,6 +1042,7 @@ impl NewOrEditProfileDialog {
                     volume_level: master.volume_level,
                     node_name: master.node_name.clone(),
                     audio_preset: master.audio_preset,
+                    audio_replay_gain: master.audio_replay_gain,
                     treble_eq: master.treble_eq,
                     bass_eq: master.bass_eq,
                     center_trim: master.center_trim,

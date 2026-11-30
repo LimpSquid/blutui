@@ -24,7 +24,8 @@ use super::{
 };
 use crate::bluos::profile::{Profile, SourceSelection};
 use crate::bluos::{
-    AudioPreset, DevicePlaybackState, LedBrightness, SettingState, VOLUME_LEVEL_MAX,
+    AudioPreset, AudioReplayGain, DevicePlaybackState, LedBrightness, SettingState,
+    VOLUME_LEVEL_MAX,
 };
 use crate::terminal::app::{AppState, BusyFlags, DeviceState};
 use crate::types::DeviceId;
@@ -460,6 +461,9 @@ fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
         if let Some(audio_preset) = audio_settings.as_ref().and_then(|p| p.audio_preset) {
             data.push(("audio preset".to_string(), Some(audio_preset.to_string())));
         }
+        if let Some(replay_gain) = audio_settings.as_ref().and_then(|p| p.audio_replay_gain) {
+            data.push(("replay gain".to_string(), Some(replay_gain.to_string())));
+        }
         if let Some(db) = audio_settings
             .as_ref()
             .and_then(|p| p.equalizer_bass_db)
@@ -646,6 +650,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                            led_brightness: Option<LedBrightness>,
                            node_name: Option<&str>,
                            audio_preset: Option<AudioPreset>,
+                           replay_gain: Option<AudioReplayGain>,
                            treble_eq: Option<f64>,
                            bass_eq: Option<f64>,
                            center_trim: Option<f64>,
@@ -669,6 +674,9 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
         }
         if let Some(v) = audio_preset {
             settings.push(("audio preset", Some(v.to_string())));
+        }
+        if let Some(v) = replay_gain {
+            settings.push(("replay gain", Some(v.to_string())));
         }
         if let Some(v) = treble_eq {
             settings.push(("treble eq", Some(format!("{v:.1} dB"))));
@@ -708,6 +716,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     p.led_brightness,
                     p.node_name.as_deref(),
                     p.audio_preset,
+                    p.audio_replay_gain,
                     p.treble_eq,
                     p.bass_eq,
                     p.center_trim,
@@ -728,6 +737,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     p.master.led_brightness,
                     p.master.node_name.as_deref(),
                     p.master.audio_preset,
+                    p.master.audio_replay_gain,
                     p.master.treble_eq,
                     p.master.bass_eq,
                     p.master.center_trim,
@@ -747,6 +757,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                         slave.led_brightness,
                         slave.node_name.as_deref(),
                         slave.audio_preset,
+                        None,
                         slave.treble_eq,
                         slave.bass_eq,
                         slave.center_trim,
@@ -768,6 +779,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     p.led_brightness,
                     p.node_name.as_deref(),
                     p.audio_preset,
+                    p.audio_replay_gain,
                     p.treble_eq,
                     p.bass_eq,
                     p.center_trim,
@@ -794,6 +806,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                         None,
                         None,
                         None,
+                        None,
                     ),
                 });
             }
@@ -808,6 +821,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     p.led_brightness,
                     p.node_name.as_deref(),
                     p.audio_preset,
+                    p.audio_replay_gain,
                     p.treble_eq,
                     p.bass_eq,
                     p.center_trim,
@@ -832,6 +846,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     None,
                     None,
                     None,
+                    None,
                     Some(p.side_left.distance),
                 ),
             });
@@ -843,6 +858,7 @@ fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
                     p.side_right.volume_trim,
                     p.side_right.led_brightness,
                     Some(p.side_right.node_name.as_str()),
+                    None,
                     None,
                     None,
                     None,

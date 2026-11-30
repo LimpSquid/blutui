@@ -8,8 +8,8 @@ use strum::IntoEnumIterator;
 use super::super::client::ZoneMode;
 use super::common::*;
 use crate::bluos::{
-    AudioPreset, DISTANCE_MAX, DISTANCE_MIN, LedBrightness, SettingState, VOLUME_LEVEL_MAX,
-    VOLUME_LEVEL_MIN, ZoneChannel,
+    AudioPreset, AudioReplayGain, DISTANCE_MAX, DISTANCE_MIN, LedBrightness, SettingState,
+    VOLUME_LEVEL_MAX, VOLUME_LEVEL_MIN, ZoneChannel,
 };
 use crate::types::DeviceId;
 
@@ -79,6 +79,10 @@ pub struct HomeTheaterGroupProfile {
     /// NB: this settings is not available on all devices
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_preset: Option<AudioPreset>,
+    /// Audio replay gain, if `None` use the current audio replay gain value.
+    /// NB: this settings is not available on all devices
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio_replay_gain: Option<AudioReplayGain>,
     /// Treble equalizer offset, if `None` use the current treble equalizer offset.
     /// NB: this settings is not available on all devices
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -206,6 +210,13 @@ impl Profile for HomeTheaterGroupProfile {
                 audio_preset != AudioPreset::Unknown,
                 "audio preset invalid, must be one of: {}",
                 AudioPreset::iter().map(|v| v.to_string()).join(", ")
+            );
+        }
+        if let Some(replay_gain) = self.audio_replay_gain {
+            anyhow::ensure!(
+                replay_gain != AudioReplayGain::Unknown,
+                "audio replay gain invalid, must be one of: {}",
+                AudioReplayGain::iter().map(|v| v.to_string()).join(", ")
             );
         }
         if let Some(source) = self.source.as_ref() {
@@ -456,6 +467,9 @@ impl StateMachine for HomeTheaterGroupProfile {
                 }
                 if let Some(audio_preset) = self.audio_preset {
                     client.set_audio_preset(audio_preset).await?;
+                }
+                if let Some(replay_gain) = self.audio_replay_gain {
+                    client.set_audio_replay_gain(replay_gain).await?;
                 }
 
                 Ok(NextState::Finished)
