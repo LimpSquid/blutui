@@ -279,6 +279,12 @@ impl HttpClient {
             led_brightness: settings.find_and_then("ledbrightness", |s| {
                 s.value.as_ref().and_then(|v| v.parse().ok())
             }),
+            wifi_direct: settings.find_and_then("zoneap-enable", |s| {
+                s.value.as_ref().and_then(|v| v.parse().ok())
+            }),
+            amplifier_standby: settings.find_and_then("amplifierStandby", |s| {
+                s.value.as_ref().and_then(|v| v.parse().ok())
+            }),
         };
 
         Ok(player_settings)

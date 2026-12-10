@@ -333,7 +333,11 @@ fn render_discovered_devices_window(ctx: &mut RenderContext<'_, '_>, area: Rect)
                     .and_then(|s| Some((uuid_to_color(s.group_id()?), s)))
                 {
                     if group_status.am_i_master() {
-                        spans.push(" [M]".fg(group_color).bold());
+                        if group_status.am_i_zone_master() {
+                            spans.push(" [ZM]".fg(group_color).bold());
+                        } else {
+                            spans.push(" [M]".fg(group_color).bold());
+                        }
                         spans.push(
                             format!(" ({})", group_status.num_of_slaves())
                                 .fg(ctx.ui.stylesheet.text_color_sub),
@@ -380,7 +384,7 @@ fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
         .and_then(|device_id| ctx.state.find_device(&device_id))
     {
         let mut data = Vec::new();
-        data.push(("device id".to_string(), Some(device.id.to_string())));
+        // data.push(("device id".to_string(), Some(device.id.to_string())));
         match group_status.as_ref().and_then(|s| s.mac_address.as_ref()) {
             Some(mac) => data.push((
                 "interface".to_string(),
@@ -456,6 +460,16 @@ fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
             data.push((
                 "led indicator".to_string(),
                 Some(led_brightness.to_string()),
+            ));
+        }
+        if let Some(wifi_direct) = player_settings.as_ref().and_then(|p| p.wifi_direct) {
+            data.push(("wifi direct".to_string(), Some(wifi_direct.to_string())));
+        }
+        if let Some(amplifier_standby) = player_settings.as_ref().and_then(|p| p.amplifier_standby)
+        {
+            data.push((
+                "amp. standby".to_string(),
+                Some(amplifier_standby.to_string()),
             ));
         }
         if let Some(audio_preset) = audio_settings.as_ref().and_then(|p| p.audio_preset) {

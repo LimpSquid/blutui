@@ -270,11 +270,19 @@ impl DeviceGroupStatus {
     }
 
     pub fn am_i_zone_slave(&self) -> bool {
-        self.am_i_slave() && self.zone_options.is_none()
+        self.am_i_slave()
+            && self
+                .zone_options
+                .as_ref()
+                .is_none_or(|o| o.option.is_empty())
     }
 
     pub fn am_i_master(&self) -> bool {
         !self.slave.is_empty() || !self.zone_slave.is_empty()
+    }
+
+    pub fn am_i_zone_master(&self) -> bool {
+        !self.zone_slave.is_empty() && self.slave.is_empty()
     }
 
     pub fn group_id(&self) -> Option<GroupId> {
@@ -396,6 +404,10 @@ pub struct DeviceAudioSettings {
 pub struct DevicePlayerSettings {
     /// NB: Only available on specific devices
     pub led_brightness: Option<LedBrightness>,
+    /// NB: Only available on specific devices
+    pub wifi_direct: Option<SettingState>,
+    /// NB: Only available on specific devices
+    pub amplifier_standby: Option<SettingState>,
 }
 
 #[derive(
