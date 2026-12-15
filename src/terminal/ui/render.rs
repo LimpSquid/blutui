@@ -594,6 +594,8 @@ fn render_device_details_sections(
 }
 
 fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
+    // TODO: use `Section`
+
     let selected_profile = ctx
         .ui
         .selected_profile
