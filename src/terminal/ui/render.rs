@@ -107,6 +107,24 @@ impl From<usize> for Tab {
     }
 }
 
+struct Section {
+    header: &'static str,
+    rows: Vec<(&'static str, Option<String>)>,
+}
+
+impl Section {
+    fn new(header: &'static str) -> Self {
+        Self {
+            header,
+            rows: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, key: &'static str, value: Option<String>) {
+        self.rows.push((key, value));
+    }
+}
+
 pub fn before_render(state: &AppState, ui: &mut Ui) {
     tracing::trace!("render start");
 
@@ -369,7 +387,7 @@ fn render_discovered_devices_window(ctx: &mut RenderContext<'_, '_>, area: Rect)
 fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
     let groupbox_area = render_groupbox(ctx, Some("device details"), area, false);
 
-    if let Some(DeviceState {
+    let Some(DeviceState {
         device,
         volume,
         group_status,
@@ -382,193 +400,7 @@ fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
         .ui
         .selected_device
         .and_then(|device_id| ctx.state.find_device(&device_id))
-    {
-        let mut data = Vec::new();
-        // data.push(("device id".to_string(), Some(device.id.to_string())));
-        match group_status.as_ref().and_then(|s| s.mac_address.as_ref()) {
-            Some(mac) => data.push((
-                "interface".to_string(),
-                Some(format!("{} ({mac})", device.ip_addr)),
-            )),
-            None => data.push(("connection".to_string(), Some(device.ip_addr.to_string()))),
-        }
-        if diagnostics
-            .as_ref()
-            .is_none_or(|d| d.connected_to_network.is_some())
-        {
-            data.push((
-                "connection".to_string(),
-                diagnostics.as_ref().map(|d| {
-                    match (d.connected_to_network.as_ref(), d.signal_strength.as_ref()) {
-                        (Some(ctn), Some(ss)) => format!("{ctn} ({ss})"),
-                        (Some(ctn), None) => ctn.to_string(),
-                        (_, _) => "N/A".to_string(),
-                    }
-                }),
-            ));
-        }
-        data.push((
-            "uptime".to_string(),
-            diagnostics
-                .as_ref()
-                .map(|d| d.uptime.to_owned().unwrap_or("N/A".to_string())),
-        ));
-        data.push((
-            "BluOS version".to_string(),
-            diagnostics
-                .as_ref()
-                .map(|d| d.bluos_version.to_owned().unwrap_or("N/A".to_string())),
-        ));
-        data.push((
-            "volume level".to_string(),
-            volume
-                .as_ref()
-                .map(|v| format!("{} ({} dB)", v.volume, v.db)),
-        ));
-        if let Some(input_selection) = input_selection
-            && !input_selection.item.is_empty()
-        {
-            data.push((
-                "input source(s)".to_string(),
-                Some(
-                    input_selection
-                        .item
-                        .iter()
-                        .map(|i| i.text.to_lowercase())
-                        .join(", "),
-                ),
-            ));
-        }
-        if let Some(zone_options) = group_status.as_ref().and_then(|s| s.zone_options.as_ref()) {
-            data.push((
-                "capabilities".to_string(),
-                Some(
-                    match (
-                        zone_options.is_master_capable(),
-                        zone_options.is_slave_capable(),
-                    ) {
-                        (true, true) => "primary or secondary player",
-                        (true, false) => "primary player",
-                        (false, true) => "secondary player",
-                        (false, false) => "cannot be grouped in a zone",
-                    }
-                    .to_string(),
-                ),
-            ));
-        }
-        if let Some(led_brightness) = player_settings.as_ref().and_then(|p| p.led_brightness) {
-            data.push((
-                "led indicator".to_string(),
-                Some(led_brightness.to_string()),
-            ));
-        }
-        if let Some(wifi_direct) = player_settings.as_ref().and_then(|p| p.wifi_direct) {
-            data.push(("wifi direct".to_string(), Some(wifi_direct.to_string())));
-        }
-        if let Some(amplifier_standby) = player_settings.as_ref().and_then(|p| p.amplifier_standby)
-        {
-            data.push((
-                "amp. standby".to_string(),
-                Some(amplifier_standby.to_string()),
-            ));
-        }
-        if let Some(audio_preset) = audio_settings.as_ref().and_then(|p| p.audio_preset) {
-            data.push(("audio preset".to_string(), Some(audio_preset.to_string())));
-        }
-        if let Some(replay_gain) = audio_settings.as_ref().and_then(|p| p.audio_replay_gain) {
-            data.push(("replay gain".to_string(), Some(replay_gain.to_string())));
-        }
-        if let Some(db) = audio_settings
-            .as_ref()
-            .and_then(|p| p.equalizer_bass_db)
-            .and_then(|s| s.value)
-        {
-            data.push(("bass eq".to_string(), Some(format!("{db} dB"))));
-        }
-        if let Some(db) = audio_settings
-            .as_ref()
-            .and_then(|p| p.equalizer_treble_db)
-            .and_then(|s| s.value)
-        {
-            data.push(("treble eq".to_string(), Some(format!("{db} dB"))));
-        }
-        if let Some(db) = audio_settings
-            .as_ref()
-            .and_then(|p| p.equalizer_center_trim_db)
-            .and_then(|s| s.value)
-        {
-            data.push(("center trim".to_string(), Some(format!("{db} dB"))));
-        }
-        if let Some(upmixer) = audio_settings.as_ref().and_then(|p| p.surround_upmixer) {
-            data.push(("surround upmix".to_string(), Some(upmixer.to_string())));
-        }
-        if let Some(volume_leveler) = audio_settings.as_ref().and_then(|p| p.volume_leveler) {
-            data.push((
-                "volume leveler".to_string(),
-                Some(volume_leveler.to_string()),
-            ));
-        }
-        if let Some(virtualizer) = audio_settings.as_ref().and_then(|p| p.virtualizer) {
-            data.push(("virtualizer".to_string(), Some(virtualizer.to_string())));
-        }
-
-        let data_key_max_len = data
-            .iter()
-            .map(|(k, _)| k.chars().count())
-            .max()
-            .unwrap_or_default() as u16;
-        let spacing = 1u16;
-        let separator = " ";
-        let loading = "Loading... ⏳";
-
-        let vertical_layout = Layout::vertical(data.iter().map(|(_, v)| {
-            let chars_needed_for_label =
-                data_key_max_len + spacing + separator.chars().count() as u16 + spacing;
-            let chars_needed_for_value = v.as_deref().unwrap_or(loading).chars().count() as u16;
-            let chars_available_per_line =
-                groupbox_area.width - chars_needed_for_label.min(groupbox_area.width);
-            if chars_available_per_line >= chars_needed_for_value {
-                Constraint::Length(1)
-            } else if chars_available_per_line == 0 {
-                Constraint::Length(0)
-            } else {
-                Constraint::Length(chars_needed_for_value.div_ceil(chars_available_per_line))
-            }
-        }))
-        .split(groupbox_area);
-
-        for i in 0..data.len() {
-            let horizontal_layout = Layout::new(
-                Direction::Horizontal,
-                [
-                    Constraint::Length(data_key_max_len), // key
-                    Constraint::Length(1),                // seperator
-                    Constraint::Fill(1),                  // value
-                ],
-            )
-            .spacing(spacing)
-            .split(vertical_layout[i]);
-
-            let (key, value) = &data[i];
-            ctx.frame.render_widget(
-                Paragraph::new(key.as_str().fg(ctx.ui.stylesheet.text_color_sub))
-                    .wrap(Wrap { trim: false }),
-                horizontal_layout[0],
-            );
-            ctx.frame.render_widget(
-                separator.fg(ctx.ui.stylesheet.text_color_sub),
-                horizontal_layout[1],
-            );
-            ctx.frame.render_widget(
-                Paragraph::new(match value {
-                    Some(value) => value.as_str().fg(ctx.ui.stylesheet.text_color),
-                    None => loading.fg(ctx.ui.stylesheet.text_color),
-                })
-                .wrap(Wrap { trim: false }),
-                horizontal_layout[2],
-            );
-        }
-    } else {
+    else {
         let text = Line::from(
             if ctx.state.device_state.is_empty() {
                 "Detecting devices... ⏳"
@@ -583,7 +415,182 @@ fn render_device_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
             Constraint::Length(paragraph.line_count(area.width) as u16),
         );
         ctx.frame.render_widget(paragraph, area);
+        return;
+    };
+
+    let mut player_section = Section::new("Player");
+    if let Some(led_brightness) = player_settings.as_ref().and_then(|p| p.led_brightness) {
+        player_section.push("led indicator", Some(led_brightness.to_string()));
     }
+    if let Some(wifi_direct) = player_settings.as_ref().and_then(|p| p.wifi_direct) {
+        player_section.push("wifi direct", Some(wifi_direct.to_string()));
+    }
+    if let Some(amplifier_standby) = player_settings.as_ref().and_then(|p| p.amplifier_standby) {
+        player_section.push("amp. standby", Some(amplifier_standby.to_string()));
+    }
+    if let Some(input_selection) = input_selection
+        && !input_selection.item.is_empty()
+    {
+        player_section.push(
+            "input source(s)",
+            Some(
+                input_selection
+                    .item
+                    .iter()
+                    .map(|i| i.text.to_lowercase())
+                    .join(", "),
+            ),
+        );
+    }
+    if let Some(zone_options) = group_status.as_ref().and_then(|s| s.zone_options.as_ref()) {
+        player_section.push(
+            "capabilities",
+            Some(
+                match (
+                    zone_options.is_master_capable(),
+                    zone_options.is_slave_capable(),
+                ) {
+                    (true, true) => "primary or secondary player",
+                    (true, false) => "primary player",
+                    (false, true) => "secondary player",
+                    (false, false) => "cannot be grouped in a zone",
+                }
+                .to_string(),
+            ),
+        );
+    }
+
+    let mut audio_section = Section::new("Audio");
+    audio_section.push(
+        "volume level",
+        volume
+            .as_ref()
+            .map(|v| format!("{} ({} dB)", v.volume, v.db)),
+    );
+    if let Some(audio_preset) = audio_settings.as_ref().and_then(|p| p.audio_preset) {
+        audio_section.push("audio preset", Some(audio_preset.to_string()));
+    }
+    if let Some(replay_gain) = audio_settings.as_ref().and_then(|p| p.audio_replay_gain) {
+        audio_section.push("replay gain", Some(replay_gain.to_string()));
+    }
+    for (key, setting) in [
+        (
+            "bass eq",
+            audio_settings.as_ref().and_then(|p| p.equalizer_bass_db),
+        ),
+        (
+            "treble eq",
+            audio_settings.as_ref().and_then(|p| p.equalizer_treble_db),
+        ),
+        (
+            "center trim",
+            audio_settings
+                .as_ref()
+                .and_then(|p| p.equalizer_center_trim_db),
+        ),
+    ] {
+        if let Some(db) = setting.and_then(|s| s.value) {
+            audio_section.push(key, Some(format!("{db} dB")));
+        }
+    }
+    if let Some(upmixer) = audio_settings.as_ref().and_then(|p| p.surround_upmixer) {
+        audio_section.push("surround upmix", Some(upmixer.to_string()));
+    }
+    if let Some(volume_leveler) = audio_settings.as_ref().and_then(|p| p.volume_leveler) {
+        audio_section.push("volume leveler", Some(volume_leveler.to_string()));
+    }
+    if let Some(virtualizer) = audio_settings.as_ref().and_then(|p| p.virtualizer) {
+        audio_section.push("virtualizer", Some(virtualizer.to_string()));
+    }
+
+    let mut other_section = Section::new("Other");
+    match group_status.as_ref().and_then(|s| s.mac_address.as_ref()) {
+        Some(mac) => other_section.push("interface", Some(format!("{} ({mac})", device.ip_addr))),
+        None => other_section.push("connection", Some(device.ip_addr.to_string())),
+    }
+    if diagnostics
+        .as_ref()
+        .is_none_or(|d| d.connected_to_network.is_some())
+    {
+        other_section.push(
+            "connection",
+            diagnostics.as_ref().map(|d| {
+                match (d.connected_to_network.as_ref(), d.signal_strength.as_ref()) {
+                    (Some(ctn), Some(ss)) => format!("{ctn} ({ss})"),
+                    (Some(ctn), None) => ctn.to_string(),
+                    (_, _) => "N/A".to_string(),
+                }
+            }),
+        );
+    }
+    other_section.push(
+        "uptime",
+        diagnostics
+            .as_ref()
+            .map(|d| d.uptime.to_owned().unwrap_or("N/A".to_string())),
+    );
+    other_section.push(
+        "BluOS version",
+        diagnostics
+            .as_ref()
+            .map(|d| d.bluos_version.to_owned().unwrap_or("N/A".to_string())),
+    );
+
+    render_device_details_sections(
+        ctx,
+        groupbox_area,
+        &[audio_section, player_section, other_section],
+    );
+}
+
+fn render_device_details_sections(
+    ctx: &mut RenderContext<'_, '_>,
+    area: Rect,
+    sections: &[Section],
+) {
+    let sections = sections.iter().filter(|s| !s.rows.is_empty()).collect_vec();
+
+    if sections.is_empty() {
+        let text = "No details available.".fg(ctx.ui.stylesheet.text_color_sub);
+        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+        ctx.frame.render_widget(paragraph, area);
+        return;
+    }
+
+    let label_width = sections
+        .iter()
+        .flat_map(|s| s.rows.iter())
+        .map(|(label, _)| label.chars().count())
+        .max()
+        .unwrap_or_default()
+        .saturating_add(2);
+
+    let mut lines = Vec::new();
+    for section in sections.into_iter() {
+        let title = format!(
+            "{:>width$}",
+            section.header.to_uppercase(),
+            width = area.width as usize
+        )
+        .fg(ctx.ui.stylesheet.accent_color_dark);
+        lines.push(Line::from(title));
+        lines.push(
+            Line::from("─".repeat(area.width as usize)).fg(ctx.ui.stylesheet.border_color_dark),
+        );
+
+        for (key, value) in &section.rows {
+            lines.push(Line::from(vec![
+                format!("{key:<label_width$}").fg(ctx.ui.stylesheet.text_color_sub),
+                match value {
+                    Some(value) => Span::from(value.as_str()).fg(ctx.ui.stylesheet.text_color),
+                    None => "Loading... ⏳".fg(ctx.ui.stylesheet.text_color),
+                },
+            ]));
+        }
+    }
+
+    ctx.frame
+        .render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
 fn render_profile_details_window(ctx: &mut RenderContext<'_, '_>, area: Rect) {
