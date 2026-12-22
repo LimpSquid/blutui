@@ -295,7 +295,6 @@ impl App {
                     state.group_status = Some(value);
                 }
             }
-
             Event::DeviceZoneSlaveGroupStatusUpdated(id, value) => {
                 if let Some(state) = self.state.device_state.get_mut(&id) {
                     debug_diff!(

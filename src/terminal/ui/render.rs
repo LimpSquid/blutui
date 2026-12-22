@@ -9,8 +9,7 @@ use ratatui::symbols::merge::MergeStrategy;
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::canvas::Canvas;
 use ratatui::widgets::{
-    Bar, BarChart, Block, BorderType, Gauge, List, ListState, Paragraph, Scrollbar,
-    ScrollbarOrientation, ScrollbarState, Tabs, Wrap,
+    Bar, BarChart, Block, BorderType, Gauge, List, ListState, Paragraph, Tabs, Wrap,
 };
 use strum::IntoEnumIterator;
 
@@ -1384,23 +1383,4 @@ fn render_groupbox(
         vertical: 2,
         horizontal: 2,
     })
-}
-
-fn _render_vertical_scrollbar(
-    frame: &mut Frame,
-    content_length: usize,
-    position: usize,
-    area: Rect,
-) {
-    let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight);
-    let mut state = ScrollbarState::new(content_length).position(position);
-
-    frame.render_stateful_widget(
-        scrollbar,
-        area.inner(Margin {
-            vertical: 0,
-            horizontal: 0,
-        }),
-        &mut state,
-    );
 }
