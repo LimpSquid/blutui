@@ -113,6 +113,9 @@ pub fn user_event(event: UserEvent, state: &AppState, ui: &mut Ui) {
             (Tabs, KeyCode::Char('n' | 'N')) if ui.selected_tab == Profile => {
                 ui.open_dialog(NewOrEditProfileDialog::new());
             }
+            (Tabs, KeyCode::Char('s' | 'S')) if ui.selected_tab == Profile => {
+                ui.open_dialog(SnapshotProfileDialog::new());
+            }
             (Tabs, KeyCode::Char('d' | 'D')) if ui.selected_tab == Profile => {
                 if let Some(profile) = ui
                     .selected_profile

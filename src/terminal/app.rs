@@ -127,6 +127,27 @@ impl AppState {
         self.find_master_in_group(group_id)
     }
 
+    pub fn find_slaves_in_group(&self, group_id: GroupId) -> Option<Vec<DeviceId>> {
+        let master_device_id = self.find_master_in_group(group_id)?;
+        let master = self.find_device(&master_device_id)?;
+
+        Some(
+            self.device_state
+                .iter()
+                .filter_map(|(id, s)| Some((id, s.group_status.as_ref()?)))
+                .filter(|(_, s)| s.group_id().is_some_and(|id| id == group_id))
+                .map(|(id, _)| *id)
+                .chain(
+                    master
+                        .zone_slave_group_status
+                        .iter()
+                        .filter_map(|s| DeviceId::from_mac(s.mac_address.as_deref()?).ok()),
+                )
+                .filter(|id| *id != master_device_id)
+                .collect(),
+        )
+    }
+
     pub fn find_master_in_group(&self, group_id: GroupId) -> Option<DeviceId> {
         self.device_state
             .iter()

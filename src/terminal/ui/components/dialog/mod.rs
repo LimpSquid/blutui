@@ -17,10 +17,12 @@ mod prelude {
 mod delete_profile;
 mod new_or_edit_profile;
 mod notification;
+mod snapshot_profile;
 
 pub use delete_profile::DeleteProfileDialog;
 pub use new_or_edit_profile::NewOrEditProfileDialog;
 pub use notification::NotificationDialog;
+pub use snapshot_profile::SnapshotProfileDialog;
 
 #[allow(unused)]
 #[derive(Debug)]

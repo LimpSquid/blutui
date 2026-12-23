@@ -253,6 +253,7 @@ fn render_keybindings(ctx: &mut RenderContext<'_, '_>, area: Rect) {
             ("🡳/🡱/HOME/END", "Selection"),
             ("n", "New"),
             ("e", "Edit"),
+            ("s", "Snapshot"),
             ("d", "Delete"),
             ("ENTER", "Apply"),
             ("TAB", "Change Tab"),
@@ -1092,7 +1093,8 @@ fn render_profile_tab(ctx: &mut RenderContext<'_, '_>, area: Rect) {
 
     if list.is_empty() {
         let paragraph = Paragraph::new(
-            "Create a new profile by pressing 'n'.".fg(ctx.ui.stylesheet.accent_color),
+            "Press 'n' to create a new profile, or 's' to take a snapshot of a group that's already configured."
+                .fg(ctx.ui.stylesheet.accent_color),
         )
         .wrap(Wrap { trim: false });
         let area = list_area.centered(

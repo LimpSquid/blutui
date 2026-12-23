@@ -2021,7 +2021,7 @@ impl Component for NewOrEditProfileDialog {
             if self.is_editing {
                 "Edit profile"
             } else {
-                "Create profile"
+                "New profile"
             },
             self.step.header()
         ))

@@ -74,6 +74,8 @@ pub struct DeviceStatus {
     pub image: Option<String>,
     pub totlen: Option<u64>,
     pub secs: Option<u64>,
+    #[serde(rename = "groupName")]
+    pub group_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,6 +245,8 @@ pub struct DeviceGroupStatus {
     pub mac_address: Option<String>,
     #[serde(rename = "@channelMode")]
     pub channel: Option<ZoneChannel>,
+    #[serde(rename = "@distance")]
+    pub distance: Option<f64>,
     pub master: Option<DeviceGroupMaster>,
     #[serde(default)]
     pub slave: Vec<DeviceGroupSlave>,
