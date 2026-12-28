@@ -347,6 +347,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "socket2",
  "strum 0.28.0",
  "strum_macros 0.28.0",
  "tokio",

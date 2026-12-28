@@ -335,6 +335,16 @@ impl Device {
             .next()
             .unwrap_or(DEFAULT_DEVICE_API_PORT)
     }
+
+    pub fn web_port(&self) -> Option<u16> {
+        // NB: This is only broadcasted by the mock player
+        self.attributes
+            .iter()
+            .filter(|device| device.class.is_physical())
+            .filter_map(|device| device.fields.get("__web_port"))
+            .filter_map(|port| port.parse().ok())
+            .next()
+    }
 }
 
 impl PartialEq for Device {
@@ -460,6 +470,18 @@ impl Message {
 impl From<QueryMessage> for Message {
     fn from(query: QueryMessage) -> Self {
         Self::Query(query)
+    }
+}
+
+impl From<AnnounceMessage> for Message {
+    fn from(announce: AnnounceMessage) -> Self {
+        Self::Announce(announce)
+    }
+}
+
+impl From<DeleteMessage> for Message {
+    fn from(delete: DeleteMessage) -> Self {
+        Self::Delete(delete)
     }
 }
 

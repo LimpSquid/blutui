@@ -93,7 +93,7 @@ impl EventBus {
     }
 
     pub fn publish_lossy(&self, event: Event) {
-        let _ = self.publish(event);
+        self.publish(event).ok();
     }
 }
 

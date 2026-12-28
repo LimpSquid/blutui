@@ -71,27 +71,31 @@ pub enum ZoneMode {
 #[derive(Clone)]
 pub struct HttpClient {
     ip_addr: IpAddr,
-    port: u16,
+    api_port: u16,
+    web_port: Option<u16>,
     client: Client,
 }
 
 impl HttpClient {
-    pub fn new(ip_addr: IpAddr, port: u16) -> Self {
+    pub fn new(ip_addr: IpAddr, api_port: u16) -> Self {
         let client = Client::new();
 
         Self {
             ip_addr,
-            port,
+            api_port,
+            web_port: None,
             client,
         }
     }
 
     pub fn ip_and_port(&self) -> (IpAddr, u16) {
-        (self.ip_addr, self.port)
+        (self.ip_addr, self.api_port)
     }
 
     pub fn from_device(device: &Device) -> Self {
-        Self::new(device.ip_addr, device.api_port())
+        let mut client = Self::new(device.ip_addr, device.api_port());
+        client.web_port = device.web_port();
+        client
     }
 
     pub async fn get_device_status(
@@ -728,12 +732,17 @@ impl HttpClient {
     }
 
     fn api_path(&self, endpoint: &str) -> anyhow::Result<Url> {
-        let base_url: Url = format!("http://{}:{}/", self.ip_addr, self.port).parse()?;
+        let base_url: Url = format!("http://{}:{}/", self.ip_addr, self.api_port).parse()?;
         Ok(base_url.join(endpoint)?)
     }
 
     fn web_path(&self, endpoint: &str) -> anyhow::Result<Url> {
-        let base_url: Url = format!("http://{}/", self.ip_addr).parse()?;
+        let base_url: Url = if let Some(web_port) = self.web_port {
+            format!("http://{}:{web_port}/", self.ip_addr)
+        } else {
+            format!("http://{}/", self.ip_addr)
+        }
+        .parse()?;
         Ok(base_url.join(endpoint)?)
     }
 }

@@ -14,6 +14,10 @@ path = "src/bin/tui.rs"
 name = "bluos_settings_crawler"
 path = "src/bin/settings_crawler.rs"
 
+[[bin]]
+name = "bluos_mock"
+path = "src/bin/bluos_mock/bin.rs"
+
 [profile.release]
 opt-level = "z"
 
@@ -41,6 +45,7 @@ ratatui = { version = "0.30", features = [ "unstable-rendered-line-info" ] }
 ratatui-image = { version = "11", default-features = false, features = [ "crossterm", "chafa-static" ], optional = true }
 reqwest = { version = "0.13", features = [ "query", "json", "stream", "form" ] }
 scraper = { version = "0.27", features = [ "serde" ] }
+socket2 = { version = "0.6", features = [ "all" ] }
 serde = { version = "1", features = [ "serde_derive" ] }
 serde_json = { version = "1" }
 strum = { version = "0.28" }
