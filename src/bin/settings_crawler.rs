@@ -1,4 +1,4 @@
-// Terminal User Interface compatible with BluOS
+// Settings crawler compatible with BluOS
 // Copyright (C) 2026 LimpSquid
 //
 // This program is free software: you can redistribute it and/or modify

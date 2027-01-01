@@ -129,7 +129,7 @@ impl Device {
     }
 
     fn snapshot(&self) -> State {
-        self.state.lock().expect("poisoned lock ").clone()
+        self.state.lock().expect("poisoned lock").clone()
     }
 
     fn mutate(&self, f: impl FnOnce(&mut State)) {
@@ -173,6 +173,26 @@ impl Device {
         }
         if after.etag != before.etag {
             changed.push(format!("etag {} -> {}", before.etag, after.etag));
+        }
+        if after.settings != before.settings {
+            after
+                .settings
+                .iter()
+                .filter_map(|(name, after)| {
+                    let before = before.settings.get(name);
+                    if before.is_none_or(|before| before != after) {
+                        Some((name, before, after))
+                    } else {
+                        None
+                    }
+                })
+                .for_each(|(name, before, after)| {
+                    if let Some(before) = before {
+                        changed.push(format!("setting '{name}' {before} -> {after}"))
+                    } else {
+                        changed.push(format!("setting '{name}' -> {after}"))
+                    }
+                });
         }
         if changed.is_empty() {
             return;
@@ -342,7 +362,7 @@ impl Device {
         }
         format!(
             r#"
-<SyncStatus etag="{etag}" syncStat="{sync_stat}" version="{version}" id="{id}" db="{db}" volume="{volume}" name="{name}" model="{model}" modelName="PULSE CINEMA" class="soundbar" distance="2.5" icon="/images/players/{model_icon}_nt.png" brand="Bluesound" schemaVersion="36" mac="{mac}">
+<SyncStatus etag="{etag}" syncStat="{sync_stat}" version="{version}" id="{id}" db="{db}" volume="{volume}" name="{name}" model="{model}" modelName="PULSE CINEMA" class="soundbar" distance="2.5" icon="/images/players/{model_icon}_nt.png" brand="Bluesound" schemaVersion="36" mac="{mac}" initialized="true">
   <zoneOptions>
     <option zoneMaster="true">front</option>
   </zoneOptions>
